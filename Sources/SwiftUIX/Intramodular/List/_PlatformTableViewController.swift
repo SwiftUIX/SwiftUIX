@@ -9,16 +9,13 @@ import SwiftUI
 
 @_documentation(visibility: internal)
 public class _PlatformTableViewController<SectionModel: Identifiable, ItemType: Identifiable, Data: RandomAccessCollection, SectionHeader: View, SectionFooter: View, RowContent: View>: UITableViewController where Data.Element == ListSection<SectionModel, ItemType> {
-    var _isDataDirty: Bool = false {
-        didSet {
-            isContentOffsetDirty = _isDataDirty
-        }
-    }
+    private var needsDataReload = false
     
     var data: Data {
         didSet {
             if !data.isIdentical(to: oldValue) {
-                _isDataDirty = true
+                needsDataReload = true
+                isContentOffsetDirty = true
             }
         }
     }
@@ -319,21 +316,19 @@ public class _PlatformTableViewController<SectionModel: Identifiable, ItemType: 
         _ tableView: UITableView,
         cellForRowAt indexPath: IndexPath
     ) -> UITableViewCell {
-        let item =  data[indexPath]
         let cell = tableView.dequeueReusableCell(withIdentifier: .hostingTableViewCellIdentifier) as! _PlatformTableViewCell<ItemType, RowContent>
         
-        if let oldItemID = cell.item?.id, item.id == oldItemID {
-            return cell
-        }
+        configure(cell, at: indexPath)
         
+        return cell
+    }
+
+    private func configure(_ cell: _PlatformTableViewCell<ItemType, RowContent>, at indexPath: IndexPath) {
         cell.tableViewController = self
         cell.indexPath = indexPath
         cell.item = data[indexPath]
         cell.makeContent = rowContent
-        
         cell.update()
-        
-        return cell
     }
     
     override public func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -416,10 +411,14 @@ extension _PlatformTableViewController {
 
 extension _PlatformTableViewController {
     public func reloadData() {
-        guard _isDataDirty else {
+        _rowContentHeightCache.removeAll(keepingCapacity: true)
+        _estimatedContentSizeCache = nil
+
+        guard needsDataReload else {
             return updateVisibleRows()
         }
         
+        needsDataReload = false
         tableView.reloadData()
     }
     
@@ -427,10 +426,8 @@ extension _PlatformTableViewController {
         tableView.beginUpdates()
         
         for indexPath in indexPathsForVisibleRows ?? [] {
-            if let cell = tableView(tableView, cellForRowAt: indexPath) as? _PlatformTableViewCell<ItemType, RowContent> {
-                cell.update()
-            } else {
-                assertionFailure()
+            if let cell = tableView.cellForRow(at: indexPath) as? _PlatformTableViewCell<ItemType, RowContent> {
+                configure(cell, at: indexPath)
             }
         }
         
