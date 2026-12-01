@@ -448,6 +448,7 @@ extension PaginationView {
         then({ $0.interPageSpacing = interPageSpacing })
     }
     
+    /// Allows navigation to wrap around the ends when there are at least three pages.
     @inlinable
     public func cyclesPages(_ cyclesPages: Bool) -> Self {
         then({ $0.cyclesPages = cyclesPages })

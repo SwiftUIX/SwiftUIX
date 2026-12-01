@@ -32,6 +32,11 @@ class UIHostingPageViewController<Page: View>: UIPageViewController, _opaque_UIH
         }
     }
     var paginationState: Binding<PaginationState>?
+
+    private var canCyclePages: Bool {
+        // UIKit can request both neighbors at once. Each needs a distinct controller.
+        cyclesPages && (content?.count ?? 0) >= 3
+    }
     
     var content: AnyForEach<Page>? {
         didSet {
@@ -214,7 +219,7 @@ extension UIHostingPageViewController {
         }
         
         let index = viewController.mainView.index == content.data.startIndex
-            ? (cyclesPages ? content.data.indices.last : nil)
+            ? (canCyclePages ? content.data.indices.last : nil)
             : content.data.index(before: viewController.mainView.index)
         
         return index.flatMap { index in
@@ -234,7 +239,7 @@ extension UIHostingPageViewController {
         }
         
         let index = content.data.index(after: viewController.mainView.index) == content.data.endIndex
-            ? (cyclesPages ? content.data.startIndex :  nil)
+            ? (canCyclePages ? content.data.startIndex : nil)
             : content.data.index(after: viewController.mainView.index)
         
         return index.flatMap { index in
