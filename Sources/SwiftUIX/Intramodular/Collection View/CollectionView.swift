@@ -303,7 +303,13 @@ extension CollectionView {
 
 extension CollectionView {
     public func collectionViewLayout(_ layout: CollectionViewLayout) -> CollectionView {
-        then({ $0.collectionViewLayout = layout })
+        then {
+            $0.collectionViewLayout = layout
+            // Vertical is the default, so only a horizontal layout overrides the current axes.
+            if (layout as? FlowCollectionViewLayout)?.axes == .horizontal {
+                $0._scrollViewConfiguration.axes = .horizontal
+            }
+        }
     }
 
     public func updateOnChange<T: Hashable>(of value: T) -> Self {
